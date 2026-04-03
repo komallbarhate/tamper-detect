@@ -3,7 +3,8 @@ uvicorn[standard]
 streamlit
 pillow
 numpy
-opencv-python
+# Headless build for Linux servers (Streamlit Cloud); full opencv-python can fail without a display
+opencv-python-headless
 scikit-image
 pydantic
 python-multipart
