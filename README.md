@@ -1,46 +1,106 @@
-# Digital Image Tampering Detection (AI)
+# Digital Image Tampering Detection
 
-AI-style image forensics demo to **flag likely tampering** using **Error Level Analysis (ELA)** and simple features.
+**Detect suspicious edits in digital photos** using image forensics (not magic—statistics). This project scores images and highlights regions where compression looks inconsistent, which often appears when areas were pasted, heavily retouched, or re-saved.
 
-Includes:
-- **Streamlit frontend** (upload + history)
-- **SQLite database** for scan history
-- **CLI** (batch/run from terminal)
-- **FastAPI backend** (optional API)
+**Live demo:** [Open the Streamlit app](https://tamper-detect-7k6eruarzxxgrza8sftgt9.streamlit.app/)
 
-## Run the “website” (Streamlit) in VS Code
+---
 
-### 1) Open folder in VS Code
-Open: `C:\Users\DELL\digital-image-tampering-detection-ai`
+## What it does
 
-### 2) Create and activate venv
+- Upload an image and get a **suspicion score** (0–1, higher = more suspicious for this baseline).
+- View an **ELA-based heatmap overlay** (brighter colors = stronger inconsistency signals).
+- **Save each run** to a **SQLite** database and browse **history** in the app.
+- Optional: run from **CLI** or call a **FastAPI** endpoint for integrations.
+
+**Use case:** education, cybersecurity awareness, and quick screening—not a court-grade forensic guarantee.
+
+---
+
+## How it works (simple)
+
+1. **Error Level Analysis (ELA):** the image is re-compressed (JPEG). Differences between the original and re-compressed version reveal inconsistent compression—common near edits or mixed sources.
+2. **Extra signals:** simple statistics on the ELA map plus edge/texture energy (Laplacian variance).
+3. **Score:** a small heuristic combines these into one number.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|--------|------------|
+| Detection logic | Python, NumPy, Pillow, OpenCV (headless on servers) |
+| Web UI | [Streamlit](https://streamlit.io/) |
+| API | [FastAPI](https://fastapi.tiangolo.com/) + Uvicorn |
+| Storage | SQLite (scan metadata + paths to artifacts) |
+| Deploy | [Streamlit Community Cloud](https://streamlit.io/cloud) |
+
+---
+
+## Project layout
+
+```text
+digital-image-tampering-detection-ai/
+├── streamlit_app.py          # Web UI
+├── requirements.txt          # Dependencies (+ editable install: -e .)
+├── pyproject.toml
+├── src/tamperdetect/         # Core package
+│   ├── core.py
+│   ├── artifacts.py
+│   ├── db.py
+│   ├── cli.py
+│   ├── api.py
+│   ├── io_utils.py
+│   └── models/baseline.py    # ELA + scoring
+├── tests/
+└── README.md
+```
+
+---
+
+## Local setup (Windows / VS Code)
+
+### 1. Clone and open the folder
 
 ```powershell
-cd "C:\Users\DELL\digital-image-tampering-detection-ai"
+cd "C:\path\to\digital-image-tampering-detection-ai"
+```
+
+### 2. Virtual environment
+
+```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-### 3) Install dependencies + install the package
-
-```powershell
 pip install -r requirements.txt
-pip install -e .
 ```
 
-### 4) Start the website
+(`requirements.txt` includes `-e .` so the `tamperdetect` package is installed from this repo.)
+
+### 3. Run the web app
 
 ```powershell
 streamlit run streamlit_app.py
 ```
 
-Streamlit will open a browser tab. If it doesn’t, it prints a local URL like `http://localhost:8501`.
+Open the URL shown in the terminal (usually `http://localhost:8501`).
 
-## CLI (optional)
+---
+
+## CLI
+
+Analyze a file and write JSON + images under `outputs/`:
 
 ```powershell
-python -m tamperdetect.cli --image "C:\Users\DELL\Downloads\PHOTO.jpg" --out_dir outputs --db data\tamperdetect.sqlite3
+python -m tamperdetect.cli --image "C:\path\to\photo.jpg" --out_dir outputs
 ```
+
+Also log the run to SQLite:
+
+```powershell
+python -m tamperdetect.cli --image "C:\path\to\photo.jpg" --out_dir outputs --db data\tamperdetect.sqlite3
+```
+
+---
 
 ## API (optional)
 
@@ -48,3 +108,36 @@ python -m tamperdetect.cli --image "C:\Users\DELL\Downloads\PHOTO.jpg" --out_dir
 uvicorn tamperdetect.api:app --host 127.0.0.1 --port 8000
 ```
 
+- Health: `GET /health`
+- Analyze: `POST /analyze` (multipart file upload)
+
+Optional query: `db_path=...` to record metadata in SQLite.
+
+---
+
+## Deploy on Streamlit Cloud
+
+1. Push this repo to GitHub.
+2. On [Streamlit Community Cloud](https://streamlit.io/cloud), create an app:
+   - **Repository:** your fork/repo
+   - **Main file:** `streamlit_app.py`
+3. `requirements.txt` must include `-e .` and `opencv-python-headless` for Linux hosting.
+
+---
+
+## Limitations
+
+- High scores can come from **social re-compression**, screenshots, filters, or sharp text—not only “Photoshop.”
+- Best treated as a **screening tool**; serious investigations need trained models, chain-of-custody, and expert review.
+
+---
+
+## License
+
+See [LICENSE](LICENSE) (MIT unless you change it).
+
+---
+
+## Author
+
+Built as a **cybersecurity / digital forensics learning project** for detecting likely image tampering.
