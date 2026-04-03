@@ -9,3 +9,6 @@ pydantic
 python-multipart
 requests
 pytest
+
+# Install this repo as a package so `import tamperdetect` works on Streamlit Cloud
+-e .
