@@ -1,0 +1,9 @@
+# Don't upload these to GitHub (too big or private machine stuff)
+.venv/
+__pycache__/
+.pytest_cache/
+outputs/
+data/
+*.sqlite3
+*.pyc
+.DS_Store

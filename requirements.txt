@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+streamlit
+pillow
+numpy
+opencv-python
+scikit-image
+pydantic
+python-multipart
+requests
+pytest

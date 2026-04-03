@@ -1,0 +1,15 @@
+README.md
+pyproject.toml
+src/tamperdetect/__init__.py
+src/tamperdetect/api.py
+src/tamperdetect/artifacts.py
+src/tamperdetect/cli.py
+src/tamperdetect/core.py
+src/tamperdetect/db.py
+src/tamperdetect/io_utils.py
+src/tamperdetect.egg-info/PKG-INFO
+src/tamperdetect.egg-info/SOURCES.txt
+src/tamperdetect.egg-info/dependency_links.txt
+src/tamperdetect.egg-info/top_level.txt
+src/tamperdetect/models/baseline.py
+tests/test_smoke.py
