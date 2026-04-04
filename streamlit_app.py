@@ -125,7 +125,7 @@ def main() -> None:
                         artifact_paths=artifact_paths,
                     )
 
-            st.toast("Analysis finished.", icon="✓")
+            st.toast("Analysis finished.", icon="🚀")
 
             ins = report.insights
             m1, m2, m3, m4 = st.columns([1.1, 1.1, 1.1, 1.4])
