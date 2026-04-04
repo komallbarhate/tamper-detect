@@ -41,11 +41,24 @@ def main() -> None:
         private_session = st.checkbox(
             "Private session (do not write to SQLite)",
             value=False,
-            help="Still saves PNG/JSON to the outputs folder unless you point it to a temp path you control.",
+            help="Skips history in the database. Artifact PNG/JSON still use the outputs path in Advanced.",
         )
-        db_path = st.text_input("SQLite DB path", value=DEFAULT_DB)
-        out_dir = st.text_input("Outputs folder", value=DEFAULT_OUT)
-        history_limit = st.number_input("History rows", min_value=5, max_value=500, value=50, step=5)
+        st.caption(
+            "SQLite and disk paths are only relevant when you run this app locally. "
+            "They are hidden under Advanced so the public demo stays simple."
+        )
+        with st.expander("Advanced (local paths)", expanded=False):
+            db_path = st.text_input(
+                "SQLite DB path",
+                value=DEFAULT_DB,
+                help="Where scan history is stored. Cloud users rarely need to change this.",
+            )
+            out_dir = st.text_input(
+                "Outputs folder",
+                value=DEFAULT_OUT,
+                help="Where PNG/JSON artifacts are written after each analysis.",
+            )
+            history_limit = st.number_input("History rows", min_value=5, max_value=500, value=50, step=5)
 
     tab_analyze, tab_history = st.tabs(["Analyze", "History"])
 
