@@ -11,8 +11,10 @@ from tamperdetect.io_utils import LoadedImage, ensure_dir
 
 
 APP_DIR = Path(__file__).resolve().parent
-DEFAULT_DB = str(APP_DIR / "data" / "tamperdetect.sqlite3")
-DEFAULT_OUT = str(APP_DIR / "outputs")
+# Fixed paths in the app directory — no need to expose these in the UI.
+DB_PATH = str(APP_DIR / "data" / "tamperdetect.sqlite3")
+OUT_DIR = str(APP_DIR / "outputs")
+HISTORY_LIMIT = 50
 
 
 def main() -> None:
@@ -20,7 +22,7 @@ def main() -> None:
     st.title("Digital Image Tampering Detection")
     st.caption(
         "Upload an image → score, ELA overlay, multi-scale scale-gap map, and an auto forensic brief. "
-        "History is optional (SQLite)."
+        "Use Private session if you do not want past scans listed under History."
     )
 
     with st.sidebar:
@@ -39,26 +41,10 @@ def main() -> None:
         )
         overlay_alpha = st.slider("Overlay blend", min_value=0.15, max_value=0.85, value=0.45, step=0.05)
         private_session = st.checkbox(
-            "Private session (do not write to SQLite)",
+            "Private session (no saved history)",
             value=False,
-            help="Skips history in the database. Artifact PNG/JSON still use the outputs path in Advanced.",
+            help="Does not add this run to the History tab. Images and reports are still saved on the server for this session.",
         )
-        st.caption(
-            "SQLite and disk paths are only relevant when you run this app locally. "
-            "They are hidden under Advanced so the public demo stays simple."
-        )
-        with st.expander("Advanced (local paths)", expanded=False):
-            db_path = st.text_input(
-                "SQLite DB path",
-                value=DEFAULT_DB,
-                help="Where scan history is stored. Cloud users rarely need to change this.",
-            )
-            out_dir = st.text_input(
-                "Outputs folder",
-                value=DEFAULT_OUT,
-                help="Where PNG/JSON artifacts are written after each analysis.",
-            )
-            history_limit = st.number_input("History rows", min_value=5, max_value=500, value=50, step=5)
 
     tab_analyze, tab_history = st.tabs(["Analyze", "History"])
 
@@ -88,9 +74,9 @@ def main() -> None:
             )
 
             stem = safe_stem(uploaded.name)
-            ensure_dir(out_dir)
+            ensure_dir(OUT_DIR)
             artifact_paths = write_artifacts(
-                out_dir,
+                OUT_DIR,
                 stem,
                 report,
                 baseline.ela_map,
@@ -102,7 +88,7 @@ def main() -> None:
             scan_id = None
             if not private_session:
                 scan_id = insert_scan(
-                    db_path,
+                    DB_PATH,
                     created_at_utc=report.created_at_utc,
                     filename=uploaded.name,
                     input_path=None,
@@ -155,7 +141,7 @@ def main() -> None:
                 st.json({"score": report.score, **report.features})
 
     with tab_history:
-        rows = list_scans(db_path, limit=int(history_limit))
+        rows = list_scans(DB_PATH, limit=HISTORY_LIMIT)
         if not rows:
             st.info("No scans yet. Go to Analyze and upload an image.")
         else:
