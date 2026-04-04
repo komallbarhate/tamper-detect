@@ -18,11 +18,31 @@ DEFAULT_OUT = str(APP_DIR / "outputs")
 def main() -> None:
     st.set_page_config(page_title="TamperDetect", layout="wide")
     st.title("Digital Image Tampering Detection")
-    st.caption("Upload an image → get a score + heatmap. History is saved in SQLite.")
+    st.caption(
+        "Upload an image → score, ELA overlay, multi-scale scale-gap map, and an auto forensic brief. "
+        "History is optional (SQLite)."
+    )
 
     with st.sidebar:
         st.header("Settings")
         quality = st.slider("ELA JPEG quality", min_value=50, max_value=100, value=90, step=1)
+        heatmap_cmap = st.selectbox(
+            "Heatmap palette (ELA overlay)",
+            options=["turbo", "viridis", "inferno", "plasma", "hot", "jet"],
+            index=0,
+        )
+        gap_cmap = st.selectbox(
+            "Scale-gap overlay palette",
+            options=["inferno", "turbo", "viridis", "plasma", "hot", "jet"],
+            index=0,
+            help="Second pass uses a lower JPEG quality; the gap map shows where the two ELA responses disagree.",
+        )
+        overlay_alpha = st.slider("Overlay blend", min_value=0.15, max_value=0.85, value=0.45, step=0.05)
+        private_session = st.checkbox(
+            "Private session (do not write to SQLite)",
+            value=False,
+            help="Still saves PNG/JSON to the outputs folder unless you point it to a temp path you control.",
+        )
         db_path = st.text_input("SQLite DB path", value=DEFAULT_DB)
         out_dir = st.text_input("Outputs folder", value=DEFAULT_OUT)
         history_limit = st.number_input("History rows", min_value=5, max_value=500, value=50, step=5)
@@ -46,29 +66,77 @@ def main() -> None:
                 st.subheader("Original")
                 st.image(pil, use_container_width=True)
 
-            report, baseline, overlay = analyze_image(img, quality=int(quality))
+            report, baseline, overlay, overlay_gap = analyze_image(
+                img,
+                quality=int(quality),
+                heatmap_colormap=str(heatmap_cmap),
+                scale_gap_colormap=str(gap_cmap),
+                overlay_alpha=float(overlay_alpha),
+            )
 
             stem = safe_stem(uploaded.name)
             ensure_dir(out_dir)
-            artifact_paths = write_artifacts(out_dir, stem, report, baseline.ela_map, overlay)
-
-            scan_id = insert_scan(
-                db_path,
-                created_at_utc=report.created_at_utc,
-                filename=uploaded.name,
-                input_path=None,
-                score=report.score,
-                features=report.features,
-                model=report.model,
-                params=report.params,
-                artifact_paths=artifact_paths,
+            artifact_paths = write_artifacts(
+                out_dir,
+                stem,
+                report,
+                baseline.ela_map,
+                overlay,
+                baseline.scale_gap_map,
+                overlay_gap,
             )
+
+            scan_id = None
+            if not private_session:
+                scan_id = insert_scan(
+                    db_path,
+                    created_at_utc=report.created_at_utc,
+                    filename=uploaded.name,
+                    input_path=None,
+                    score=report.score,
+                    features=report.features,
+                    model=report.model,
+                    params=report.params,
+                    artifact_paths=artifact_paths,
+                )
 
             with right:
                 st.subheader("Suspicion heatmap overlay")
                 st.image(artifact_paths["overlay_path"], use_container_width=True)
 
-            st.markdown(f"**Score:** `{report.score:.3f}`  \n**Saved scan id:** `{scan_id}`")
+            st.markdown(f"**Score:** `{report.score:.3f}`")
+            if scan_id is not None:
+                st.markdown(f"**Saved scan id:** `{scan_id}`")
+            else:
+                st.markdown("*Private session — not stored in the database.*")
+
+            with st.expander("Forensic brief (auto-generated)"):
+                ins = report.insights
+                st.markdown(f"**Risk band:** {ins.get('risk_band', '—')}")
+                st.markdown(
+                    f"**Case signature:** `{ins.get('case_signature', '—')}` "
+                    "*(shareable id for this run’s numeric fingerprint)*"
+                )
+                st.markdown("**Bullets**")
+                for b in ins.get("bullets", []):
+                    st.markdown(f"- {b}")
+                hints = ins.get("benign_hints") or []
+                if hints:
+                    st.markdown("**Benign explanations to consider**")
+                    for h in hints:
+                        st.markdown(f"- {h}")
+
+            g1, g2 = st.columns(2)
+            with g1:
+                st.subheader("ELA map (grayscale)")
+                st.image(artifact_paths["ela_path"], use_container_width=True)
+            with g2:
+                st.subheader("Scale-gap map (|ELA_hi − ELA_lo|)")
+                st.caption("Brighter = different response when recompressed at two strengths.")
+                st.image(artifact_paths["scale_gap_path"], use_container_width=True)
+
+            st.subheader("Scale-gap overlay")
+            st.image(artifact_paths["scale_gap_overlay_path"], use_container_width=True)
 
             with st.expander("Details (features)"):
                 st.json({"score": report.score, **report.features})
@@ -97,4 +165,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

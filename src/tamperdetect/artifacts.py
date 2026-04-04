@@ -21,12 +21,16 @@ def write_artifacts(
     report: AnalysisArtifacts,
     ela_map_uint8: np.ndarray,
     overlay_rgb_uint8: np.ndarray,
+    scale_gap_map_uint8: np.ndarray,
+    scale_gap_overlay_rgb_uint8: np.ndarray,
 ) -> dict[str, str]:
     out = ensure_dir(out_dir)
 
     report_path = out / f"{stem}_report.json"
     ela_path = out / f"{stem}_ela.png"
     overlay_path = out / f"{stem}_overlay.png"
+    scale_gap_path = out / f"{stem}_scale_gap.png"
+    scale_gap_overlay_path = out / f"{stem}_scale_gap_overlay.png"
 
     payload = asdict(report)
     payload["score"] = float(payload["score"])
@@ -35,10 +39,13 @@ def write_artifacts(
 
     save_png(ela_path, gray_to_rgb(ela_map_uint8))
     save_png(overlay_path, overlay_rgb_uint8)
+    save_png(scale_gap_path, gray_to_rgb(scale_gap_map_uint8))
+    save_png(scale_gap_overlay_path, scale_gap_overlay_rgb_uint8)
 
     return {
         "report_path": str(report_path),
         "ela_path": str(ela_path),
         "overlay_path": str(overlay_path),
+        "scale_gap_path": str(scale_gap_path),
+        "scale_gap_overlay_path": str(scale_gap_overlay_path),
     }
-

@@ -9,8 +9,9 @@
 ## What it does
 
 - Upload an image and get a **suspicion score** (0–1, higher = more suspicious for this baseline).
-- View an **ELA-based heatmap overlay** (brighter colors = stronger inconsistency signals).
-- **Save each run** to a **SQLite** database and browse **history** in the app.
+- View an **ELA-based heatmap overlay** (palette selectable) plus a **scale-gap map**: two ELA passes at different JPEG strengths; the gap highlights regions where recompression behaves differently.
+- Read an auto-generated **forensic brief** (plain-language bullets, benign explanations, and a short **case signature** you can share with a report).
+- **Save each run** to a **SQLite** database and browse **history** in the app, or use **private session** to skip the database.
 - Optional: run from **CLI** or call a **FastAPI** endpoint for integrations.
 
 **Use case:** education, cybersecurity awareness, and quick screening—not a court-grade forensic guarantee.
@@ -20,8 +21,9 @@
 ## How it works (simple)
 
 1. **Error Level Analysis (ELA):** the image is re-compressed (JPEG). Differences between the original and re-compressed version reveal inconsistent compression—common near edits or mixed sources.
-2. **Extra signals:** simple statistics on the ELA map plus edge/texture energy (Laplacian variance).
-3. **Score:** a small heuristic combines these into one number.
+2. **Scale-gap:** ELA is run at the chosen quality and at a lower quality; the absolute difference between them is a second map, with correlation/mean-diff features for context.
+3. **Extra signals:** simple statistics on the ELA map plus edge/texture energy (Laplacian variance).
+4. **Score:** a small heuristic combines these into one number (same ELA+Laplacian mix as before).
 
 ---
 
@@ -51,6 +53,7 @@ digital-image-tampering-detection-ai/
 │   ├── cli.py
 │   ├── api.py
 │   ├── io_utils.py
+│   ├── insights.py           # Forensic brief + case signature
 │   └── models/baseline.py    # ELA + scoring
 ├── tests/
 └── README.md
